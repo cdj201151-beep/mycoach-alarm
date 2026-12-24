@@ -164,7 +164,6 @@ input,textarea,select{font:inherit;color:var(--text)}
 #mask{position:fixed;inset:0;background:rgba(0,0,0,.42);z-index:60;display:none;align-items:flex-end;justify-content:center}
 #mask.show{display:flex}
 #sheet{width:min(520px,100%);max-height:90vh;background:var(--bg);border-radius:24px 24px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch;animation:up .22s ease}
-#sheet.full{height:100vh;max-height:100vh;border-radius:0;padding:0;display:flex;flex-direction:column}
 @keyframes up{from{transform:translateY(40px);opacity:.6}to{transform:none;opacity:1}}
 .sh-head{display:flex;align-items:center;justify-content:space-between;padding:8px 2px 12px}
 .sh-head b{font-size:19px;font-weight:800}
@@ -180,12 +179,17 @@ input,textarea,select{font:inherit;color:var(--text)}
 .chips button.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-ink)}
 .sheet-actions{display:flex;gap:10px;margin-top:16px}
 .sheet-actions .btn{flex:1}
-/* fullscreen web sheet */
-.web-bar{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;background:var(--card);border-bottom:1px solid var(--line)}
-.web-bar b{flex:1;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.web-bar button{padding:8px 12px;border-radius:999px;background:var(--chip);font-size:13px;font-weight:700;color:var(--teal-ink);display:flex;align-items:center;gap:4px}
-#sheet.full iframe{flex:1;width:100%;height:auto;min-height:0;border:0;background:#fff}
-.web-tip{font-size:12px;color:var(--sub);padding:7px 14px;background:var(--bg);border-bottom:1px solid var(--line);line-height:1.5}
+/* screenshot import */
+.shot-box{border:1.5px dashed var(--line);border-radius:16px;padding:18px 14px;text-align:center;background:var(--chip)}
+.shot-box .shot-ic{width:44px;height:44px;margin:0 auto 8px;border-radius:14px;background:var(--teal-soft);color:var(--teal-ink);display:flex;align-items:center;justify-content:center}
+.shot-box .shot-ic svg{width:24px;height:24px}
+.shot-box b{display:block;font-size:15px;font-weight:700;margin-bottom:4px}
+.shot-box span{display:block;font-size:12px;color:var(--sub);line-height:1.5}
+.shot-thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shot-thumbs img{width:60px;height:60px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.ocr-status{font-size:12.5px;color:var(--teal-ink);margin:8px 4px 0;line-height:1.5;min-height:18px}
+.ocr-bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 4px 0;display:none}
+.ocr-bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .2s}
 #alarmOverlay{position:fixed;inset:0;z-index:100;background:rgba(8,20,24,.92);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;padding:32px 24px calc(40px + env(safe-area-inset-bottom));text-align:center}
 #alarmOverlay.show{display:flex}
 #alarmOverlay .ring{width:104px;height:104px;border-radius:50%;background:rgba(15,181,197,.22);display:flex;align-items:center;justify-content:center;margin-bottom:22px;animation:pulse 1.3s infinite}
@@ -226,7 +230,6 @@ input,textarea,select{font:inherit;color:var(--text)}
 
 /* ================= 常量与工具 ================= */
 var STORE_KEY = 'mca_web_v1';
-var GAIA_URL = 'https://ischedule.gaiaworkforce.com/?idp=oidc#/module-scheduling-management/app-advancedscheduling';
 var WD = ['周日','周一','周二','周三','周四','周五','周六'];
 var COURSE_TYPES = ['私教课程','私教答疑','公开课','门店支持'];
 var SHIFT_COLORS = [
@@ -638,7 +641,6 @@ function renderShifts(){
 
   var html = '';
   html += '<div class="page-head"><h1>排班</h1><div class="head-actions">' +
-    '<button class="circ" data-action="openGaia" title="打开盖雅排班网页">' + ICON.globe + '</button>' +
     '<button class="circ" data-action="refresh" title="刷新">' + ICON.refresh + '</button>' +
   '</div></div>';
 
@@ -649,11 +651,11 @@ function renderShifts(){
       '<div class="stat"><div class="k">闹钟提前</div><div class="v">' + state.settings.shiftLeadMin + ' 分钟</div></div>' +
       '<div class="stat" style="text-align:right"><div class="k">已设排班闹钟</div><div class="v teal">' + alarmCount + ' 个</div></div>' +
     '</div>' +
-    '<div class="sub" style="margin-top:8px">本地排班 · 可手动添加或粘贴导入，也可点右上角地球打开盖雅网页查询</div>' +
+    '<div class="sub" style="margin-top:8px">本地排班 · 可手动添加或截图导入，自动识别排班截图</div>' +
     '<button class="btn" style="margin-top:14px" data-action="toggleWeekAlarms">' + ICON.alarm + (allSet ? '取消本周闹钟' : '一键设本周闹钟') + '</button>' +
     '<div class="row" style="margin-top:10px;gap:8px">' +
       '<button class="btn ghost sm" style="flex:1" data-action="addShift">' + ICON.plus + ' 添加排班</button>' +
-      '<button class="btn ghost sm" style="flex:1" data-action="importShifts">' + ICON.paste + ' 粘贴导入</button>' +
+      '<button class="btn ghost sm" style="flex:1" data-action="importShifts">' + ICON.camera + ' 截图导入</button>' +
     '</div>' +
   '</div>';
 
@@ -664,7 +666,7 @@ function renderShifts(){
 
   var list = ui.shiftSeg === 'week' ? weekShifts : allShifts;
   if (!list.length) {
-    html += '<div class="card empty">本周暂无排班数据<br>点「添加排班」或「粘贴导入」录入，或点右上角地球在盖雅网页查询</div>';
+    html += '<div class="card empty">本周暂无排班数据<br>点「添加排班」或「截图导入」录入排班</div>';
   }
   list.forEach(function(s){
     var col = shiftColor(s.name);
@@ -847,7 +849,7 @@ function renderSettings(){
     '<b>MyCoach Alarm · 网页版</b>（v1.0.5-web）<br>' +
     '把原 iOS App 的课程签出闹钟、盖雅排班闹钟、客流服务率与周服务时长目标搬到浏览器，Safari 打开即可用，数据只保存在本机浏览器。' +
     '<ul>' +
-      '<li>课程与客流数据需手动录入（网页无法跨域登录 MyCoach / IPVA 自动抓取）；排班可手动添加、粘贴导入，或点排班页右上角地球打开盖雅排班网页。</li>' +
+      '<li>课程与客流数据需手动录入（网页无法跨域登录 MyCoach / IPVA 自动抓取）；排班可手动添加，或用「截图导入」上传盖雅排班截图自动识别（首次识别需联网加载文字识别引擎，之后可离线使用）。</li>' +
       '<li>网页闹钟需保持本页面在前台（建议添加到主屏幕并保持亮屏）；如需关网页也能响，请在设置里导出 .ics 到系统日历。</li>' +
       '<li>清空浏览器网站数据会丢失本地记录，请用「备份数据」留一份 JSON。</li>' +
     '</ul>' +
@@ -864,11 +866,11 @@ function isStandalone(){ return window.navigator.standalone === true || (window.
 /* ================= 图标 ================= */
 var ICON = {
   refresh: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 20v-4h-4"/></svg>',
-  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18z"/></svg>',
   alarm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 9.5V13l2.2 1.6"/><path d="M5 3.5 2.5 6"/><path d="m19 3.5 2.5 2.5"/></svg>',
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
   pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l11-11-4-4L4 16v4z"/><path d="m13.5 6.5 4 4"/></svg>',
   paste: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="12" height="16" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8a2 2 0 0 1 2-2h2.2l1.3-2h6.9l1.3 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;vertical-align:-2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   users: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><circle cx="9" cy="8" r="3"/><path d="M3 19c0-3 2.7-5 6-5s6 2 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.8.3 5 2.1 5 4.8"/></svg>',
   building: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px"><path d="M4 20V6l7-3v17"/><path d="M11 10h6a2 2 0 0 1 2 2v8"/><path d="M2 20h20"/><path d="M7 8v.01M7 12v.01M7 16v.01"/></svg>',
@@ -930,16 +932,6 @@ function closeSheet(){
 }
 mask.addEventListener('click', function(e){ if (e.target === mask) closeSheet(); });
 
-function openGaia(){
-  sheet.className = 'full';
-  sheet.innerHTML = '<div class="web-bar"><b>盖雅排班网页</b><button data-action="gaiaReload">刷新</button><button data-action="gaiaOpenTab">新窗口打开</button><button class="close" data-action="closeSheet" style="background:var(--chip);color:var(--sub2);border-radius:50%;width:32px;height:32px;padding:0;font-size:18px;display:flex;align-items:center;justify-content:center">×</button></div>' +
-    '<div class="web-tip">若内嵌页空白或无法登录，请点右上角「新窗口打开」在 Safari 标签页中登录查询；网页版不会读取或保存你的盖雅账号。</div>' +
-    '<iframe id="gaiaFrame" src="' + GAIA_URL + '" allow="cookies; clipboard-read; clipboard-write" referrerpolicy="no-referrer-when-downgrade"></iframe>';
-  mask.classList.add('show');
-  document.body.style.overflow = 'hidden';
-}
-function openGaiaTab(){ window.open(GAIA_URL, '_blank', 'noopener'); }
-
 /* ---- 排班弹层 ---- */
 function sheetShift(id){
   var s = id ? state.shifts.find(function(x){ return x.id === id; }) : null;
@@ -960,12 +952,174 @@ function sheetShift(id){
   });
 }
 
-function sheetImportShifts(){
+/* ---- 截图导入排班（浏览器端 OCR） ---- */
+var OCR_LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+var OCR_LANGPATH = 'https://cdn.jsdelivr.net/gh/naptha/tessdata@gh-pages/4.0.0_best_int';
+var ocrWorkerPromise = null;
+
+function loadOcrWorker(onProgress){
+  if (ocrWorkerPromise) return ocrWorkerPromise;
+  ocrWorkerPromise = new Promise(function(resolve, reject){
+    function start(){
+      if (!window.Tesseract) { reject(new Error('识别引擎加载失败')); return; }
+      Tesseract.createWorker('chi_sim+eng', 1, {
+        langPath: OCR_LANGPATH,
+        gzip: true,
+        logger: function(m){
+          if (onProgress) onProgress(m);
+        }
+      }).then(function(w){
+        return w.setParameters({ tessedit_pageseg_mode: '6' }).then(function(){ return w; });
+      }).then(resolve, function(err){ ocrWorkerPromise = null; reject(err); });
+    }
+    if (window.Tesseract) { start(); return; }
+    var s = document.createElement('script');
+    s.src = OCR_LIB; s.async = true;
+    s.onload = start;
+    s.onerror = function(){ ocrWorkerPromise = null; reject(new Error('识别引擎脚本加载失败，请检查网络')); };
+    document.head.appendChild(s);
+  });
+  return ocrWorkerPromise;
+}
+
+function guessShiftName(start){
+  var h = parseInt(start.split(':')[0], 10);
+  if (h < 12) return '早班';
+  if (h < 15) return '中班';
+  return '晚班';
+}
+
+function parseOcrShifts(raw){
+  var year = new Date().getFullYear();
+  var today = todayStr();
+  var lines = raw.split(/\r?\n/).map(function(l){
+    return l.replace(/[：]/g, ':').replace(/[～~]/g, '-').replace(/[^\S\n]+/g, ' ').trim();
+  }).filter(Boolean);
+  var out = [];
+  var curDate = null;
+  var dateRe = /^(?:(\d{4})[-/.年])?\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?\b/;
+  var fullDateRe = /(\d{4})[-/.年]\s*(\d{1,2})[-/.月]\s*(\d{1,2})日?/;
+  var timeRe = /(\d{1,2}:\d{2})\s*[-至]\s*(\d{1,2}:\d{2})/g;
+  var timeTest = /(\d{1,2}:\d{2})\s*[-至]\s*(\d{1,2}:\d{2})/;
+  var nameRe = /(早班|中班\d*|晚班\d*|休息班|夜班|通班|行政班|白班)/;
+
+  lines.forEach(function(line){
+    var compact = line.replace(/\s+/g, '');
+    // 日期行
+    var fm = compact.match(fullDateRe);
+    if (fm) {
+      curDate = fm[1] + '-' + pad2(Number(fm[2])) + '-' + pad2(Number(fm[3]));
+      // 若同一行还带时间，继续往下解析
+    } else if (/今日排班/.test(compact)) {
+      curDate = today;
+    } else if (/^\d{4}[-/.年]\s*\d{1,2}[月.]?\s*$/.test(compact)) {
+      return; // 仅月份标题，如 2026-12
+    } else if (!timeTest.test(line) && !curDate) {
+      var dm = compact.match(dateRe);
+      if (dm) curDate = (dm[1] ? Number(dm[1]) : year) + '-' + pad2(Number(dm[2])) + '-' + pad2(Number(dm[3]));
+    }
+    timeRe.lastIndex = 0;
+    var times = [], tm;
+    while ((tm = timeRe.exec(line)) !== null) {
+      times.push([pad2(parseInt(tm[1],10)) + ':' + tm[1].split(':')[1], pad2(parseInt(tm[2],10)) + ':' + tm[2].split(':')[1]]);
+    }
+    if (!times.length || !curDate) return;
+    var t = times[times.length - 1]; // 取右侧/最后一段时段
+    if (t[0] === '00:00' && t[1] === '00:00') return; // 休息
+    var nm = compact.match(nameRe);
+    var name = nm ? nm[1] : guessShiftName(t[0]);
+    out.push(curDate + ' ' + name + ' ' + t[0] + '-' + t[1]);
+  });
+  return out;
+}
+
+function sheetShotImport(){
   var body =
-    '<div class="field"><label>粘贴排班文本（每行一条）</label><textarea id="impText" placeholder="支持以下格式，每行一条：&#10;12-24 中班2 13:00-21:00&#10;2026-12-25 早班 09:30 - 17:00&#10;12-26 晚班 14:00~22:00"></textarea>' +
-    '<div class="hint">日期只写 月-日 时按今年处理；同一日期同一班次重复导入会自动跳过。也支持从盖雅网页里复制的排班行。</div></div>' +
+    '<div class="field">' +
+      '<div class="shot-box" id="shotDrop">' +
+        '<div class="shot-ic">' + ICON.camera + '</div>' +
+        '<b>选择或拍摄排班截图</b>' +
+        '<span>支持盖雅「我的排班」等截图，也可直接把截图粘贴到这里</span>' +
+        '<input type="file" id="shotFile" accept="image/*" multiple style="display:none">' +
+        '<div class="shot-thumbs" id="shotThumbs"></div>' +
+      '</div>' +
+      '<div class="ocr-status" id="ocrStatus"></div>' +
+      '<div class="ocr-bar" id="ocrBar"><i></i></div>' +
+    '</div>' +
+    '<div class="field"><label>识别结果（每行一条，可手动修改）</label><textarea id="impText" placeholder="选择截图后自动填入；也可直接粘贴排班文本：&#10;12-24 中班2 13:00-21:00&#10;2026-12-25 早班 09:30 - 17:00"></textarea>' +
+    '<div class="hint">日期只写 月-日 时按今年处理；同一日期同一班次重复导入会自动跳过。识别不准可直接编辑上面的文字再导入。</div></div>' +
     '<div class="sheet-actions"><button class="btn ghost" data-action="closeSheet">取消</button><button class="btn" data-action="doImportShifts">解析并导入</button></div>';
-  openSheet('粘贴导入排班', body);
+  openSheet('截图导入排班', body, function(root){
+    var drop = root.querySelector('#shotDrop');
+    var fileEl = root.querySelector('#shotFile');
+    var statusEl = root.querySelector('#ocrStatus');
+    var barEl = root.querySelector('#ocrBar');
+    var barI = barEl.querySelector('i');
+    var thumbs = root.querySelector('#shotThumbs');
+    var textEl = root.querySelector('#impText');
+    var busy = false;
+
+    function setProgress(pct, msg){
+      if (msg) statusEl.textContent = msg;
+      if (pct >= 0) { barEl.style.display = 'block'; barI.style.width = Math.round(pct * 100) + '%'; }
+      else barEl.style.display = 'none';
+    }
+
+    function handleFiles(files){
+      if (busy) return;
+      var imgs = Array.prototype.filter.call(files, function(f){ return /^image\//.test(f.type); });
+      if (!imgs.length) { statusEl.textContent = '未找到图片，请选择 PNG / JPG 截图'; return; }
+      busy = true;
+      thumbs.innerHTML = '';
+      imgs.forEach(function(f){
+        var img = document.createElement('img');
+        img.src = URL.createObjectURL(f);
+        thumbs.appendChild(img);
+      });
+      setProgress(0, '正在加载文字识别引擎（首次需联网，请稍候）…');
+      loadOcrWorker(function(m){
+        if (m.status === 'loading language traineddata' || m.status === 'initializing api') {
+          setProgress((m.progress || 0) * 0.6, '正在加载中文识别包…' + Math.round((m.progress || 0) * 100) + '%');
+        } else if (m.status === 'recognizing text') {
+          setProgress(0.6 + (m.progress || 0) * 0.4, '正在识别排班截图…' + Math.round((m.progress || 0) * 100) + '%');
+        }
+      }).then(function(worker){
+        var chain = Promise.resolve('');
+        imgs.forEach(function(f){
+          chain = chain.then(function(acc){
+            return worker.recognize(f).then(function(r){ return acc + '\n' + (r.data.text || ''); });
+          });
+        });
+        return chain.then(function(text){
+          var parsed = parseOcrShifts(text);
+          var existing = (textEl.value || '').trim();
+          var lines = existing ? existing.split(/\n+/).filter(Boolean).concat(parsed) : parsed;
+          // 去重
+          var uniq = [], seen = {};
+          lines.forEach(function(l){ if (!seen[l]) { seen[l] = 1; uniq.push(l); } });
+          textEl.value = uniq.join('\n');
+          setProgress(1, parsed.length ? '识别完成，共 ' + parsed.length + ' 条，请核对后点「解析并导入」' : '未能识别出排班，请直接在下方手动录入');
+        });
+      }).catch(function(err){
+        setProgress(-1, '识别失败：' + (err && err.message ? err.message : '请重试或手动录入'));
+      }).then(function(){ busy = false; });
+    }
+
+    drop.addEventListener('click', function(e){ if (e.target.tagName !== 'IMG') fileEl.click(); });
+    fileEl.addEventListener('change', function(){ handleFiles(fileEl.files); fileEl.value = ''; });
+    drop.addEventListener('dragover', function(e){ e.preventDefault(); });
+    drop.addEventListener('drop', function(e){ e.preventDefault(); if (e.dataTransfer) handleFiles(e.dataTransfer.files); });
+    // 支持直接粘贴截图
+    var pasteHandler = function(e){
+      if (!sheet.contains(drop)) { document.removeEventListener('paste', pasteHandler); return; }
+      var items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      var fs = [];
+      for (var i = 0; i < items.length; i++) if (/^image\//.test(items[i].type)) { var f = items[i].getAsFile(); if (f) fs.push(f); }
+      if (fs.length) { e.preventDefault(); handleFiles(fs); }
+    };
+    document.addEventListener('paste', pasteHandler);
+  });
 }
 
 function sheetCourse(id){
@@ -1155,7 +1309,7 @@ document.addEventListener('click', function(e){
   if (a === 'toggleHistory') { ui.historyOpen = !ui.historyOpen; render(); return; }
   if (a === 'addShift') { sheetShift(null); return; }
   if (a === 'editShift') { sheetShift(id); return; }
-  if (a === 'importShifts') { sheetImportShifts(); return; }
+  if (a === 'importShifts') { sheetShotImport(); return; }
   if (a === 'doImportShifts') {
     var txt = $('#impText', sheet).value || '';
     var lines = txt.split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean);
@@ -1220,10 +1374,6 @@ document.addEventListener('click', function(e){
     toast(allSet ? '已取消本周排班闹钟' : '已设置 ' + ws.length + ' 个班次的上班闹钟');
     return;
   }
-  if (a === 'openGaia') { openGaia(); return; }
-  if (a === 'gaiaReload') { var f = $('#gaiaFrame'); if (f) f.src = GAIA_URL; return; }
-  if (a === 'gaiaOpenTab') { openGaiaTab(); return; }
-
   /* --- 客流 --- */
   if (a === 'trafficWeek') {
     var v = el.dataset.v;

@@ -1,4 +1,4 @@
-const CACHE = 'mca-pwa-v1';
+const CACHE = 'mca-pwa-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -10,7 +10,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== location.origin) return; // 盖雅等第三方页面不缓存
+  if (url.origin !== location.origin) return; // 第三方资源（如 OCR 引擎）不缓存
   e.respondWith(
     fetch(req).then(res => {
       const copy = res.clone();
